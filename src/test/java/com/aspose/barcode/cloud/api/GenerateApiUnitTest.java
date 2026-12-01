@@ -2,10 +2,10 @@ package com.aspose.barcode.cloud.api;
 
 import static org.junit.Assert.*;
 
-import com.aspose.barcode.cloud.ApiCallback;
 import com.aspose.barcode.cloud.ApiClient;
 import com.aspose.barcode.cloud.ApiException;
 import com.aspose.barcode.cloud.model.*;
+import com.aspose.barcode.cloud.requests.GenerateBatchRequestWrapper;
 import com.aspose.barcode.cloud.requests.GenerateBodyRequestWrapper;
 import com.aspose.barcode.cloud.requests.GenerateMultipartRequestWrapper;
 import com.aspose.barcode.cloud.requests.GenerateRequestWrapper;
@@ -19,8 +19,7 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.io.File;
-import java.util.List;
-import java.util.Map;
+import java.util.Collections;
 import java.util.stream.Collectors;
 
 public class GenerateApiUnitTest {
@@ -366,23 +365,6 @@ public class GenerateApiUnitTest {
 
     // --- Group F: Public method coverage ---
 
-    private static final ApiCallback<File> NO_OP_CALLBACK =
-            new ApiCallback<File>() {
-                @Override
-                public void onFailure(
-                        ApiException e, int statusCode, Map<String, List<String>> headers) {}
-
-                @Override
-                public void onSuccess(
-                        File result, int statusCode, Map<String, List<String>> headers) {}
-
-                @Override
-                public void onUploadProgress(long bytesWritten, long contentLength, boolean done) {}
-
-                @Override
-                public void onDownloadProgress(long bytesRead, long contentLength, boolean done) {}
-            };
-
     @Test(expected = ApiException.class)
     public void testGenerate_CallsExecute() throws ApiException {
         api.generate(new GenerateRequestWrapper(EncodeBarcodeType.QR, "test"));
@@ -393,9 +375,17 @@ public class GenerateApiUnitTest {
         api.generateWithHttpInfo(new GenerateRequestWrapper(EncodeBarcodeType.QR, "test"));
     }
 
-    @Test(expected = UnsupportedOperationException.class)
-    public void testGenerateAsync_CallsEnqueue() throws ApiException {
-        api.generateAsync(new GenerateRequestWrapper(EncodeBarcodeType.QR, "test"), NO_OP_CALLBACK);
+    @Test
+    public void testGenerateAsync_ReportsDownloadProgressAndSuccess() throws Exception {
+        try (LocalHttpServer server = LocalHttpServer.png()) {
+            RecordingCallback<File> callback = new RecordingCallback<>();
+            new GenerateApi(new LocalApiClient(server.baseUrl()))
+                    .generateAsync(
+                            new GenerateRequestWrapper(EncodeBarcodeType.QR, "test"), callback);
+            assertGeneratedImage(callback);
+            assertEquals(
+                    Collections.singletonList("/v4.0/barcode/generate/QR"), server.requestPaths());
+        }
     }
 
     @Test(expected = ApiException.class)
@@ -412,11 +402,19 @@ public class GenerateApiUnitTest {
         api.generateBodyWithHttpInfo(new GenerateBodyRequestWrapper(params));
     }
 
-    @Test(expected = UnsupportedOperationException.class)
-    public void testGenerateBodyAsync_CallsEnqueue() throws ApiException {
+    @Test
+    public void testGenerateBodyAsync_ReportsDownloadProgressAndSuccess() throws Exception {
         EncodeData encodeData = new EncodeData("test");
         GenerateParams params = new GenerateParams(EncodeBarcodeType.QR, encodeData);
-        api.generateBodyAsync(new GenerateBodyRequestWrapper(params), NO_OP_CALLBACK);
+        try (LocalHttpServer server = LocalHttpServer.png()) {
+            RecordingCallback<File> callback = new RecordingCallback<>();
+            new GenerateApi(new LocalApiClient(server.baseUrl()))
+                    .generateBodyAsync(new GenerateBodyRequestWrapper(params), callback);
+            assertGeneratedImage(callback);
+            assertEquals(
+                    Collections.singletonList("/v4.0/barcode/generate-body"),
+                    server.requestPaths());
+        }
     }
 
     @Test(expected = ApiException.class)
@@ -430,10 +428,44 @@ public class GenerateApiUnitTest {
                 new GenerateMultipartRequestWrapper(EncodeBarcodeType.QR, "test"));
     }
 
-    @Test(expected = UnsupportedOperationException.class)
-    public void testGenerateMultipartAsync_CallsEnqueue() throws ApiException {
-        api.generateMultipartAsync(
-                new GenerateMultipartRequestWrapper(EncodeBarcodeType.QR, "test"), NO_OP_CALLBACK);
+    @Test
+    public void testGenerateMultipartAsync_ReportsDownloadProgressAndSuccess() throws Exception {
+        try (LocalHttpServer server = LocalHttpServer.png()) {
+            RecordingCallback<File> callback = new RecordingCallback<>();
+            new GenerateApi(new LocalApiClient(server.baseUrl()))
+                    .generateMultipartAsync(
+                            new GenerateMultipartRequestWrapper(EncodeBarcodeType.QR, "test"),
+                            callback);
+            assertGeneratedImage(callback);
+            assertEquals(
+                    Collections.singletonList("/v4.0/barcode/generate-multipart"),
+                    server.requestPaths());
+        }
+    }
+
+    @Test
+    public void testGenerateBatchAsync_ReportsDownloadProgressAndSuccess() throws Exception {
+        BatchGenerateItem item =
+                new BatchGenerateItem(
+                        new GenerateParams(EncodeBarcodeType.QR, new EncodeData("test")));
+        BatchGenerateRequest batch = new BatchGenerateRequest(Collections.singletonList(item));
+        try (LocalHttpServer server = LocalHttpServer.png()) {
+            RecordingCallback<File> callback = new RecordingCallback<>();
+            new GenerateApi(new LocalApiClient(server.baseUrl()))
+                    .generateBatchAsync(new GenerateBatchRequestWrapper(batch), callback);
+            assertGeneratedImage(callback);
+            assertEquals(
+                    Collections.singletonList("/v4.0/barcode/generate-batch"),
+                    server.requestPaths());
+        }
+    }
+
+    private static void assertGeneratedImage(RecordingCallback<File> callback)
+            throws ApiException, InterruptedException {
+        File image = callback.awaitResult();
+        assertNotNull(image);
+        assertEquals(8, image.length());
+        assertTrue("download progress was not reported", callback.isDownloadDone());
     }
 
     private static QrParams buildQrParams() {

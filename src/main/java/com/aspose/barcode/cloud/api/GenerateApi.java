@@ -283,37 +283,44 @@ public class GenerateApi {
         final String contentType = apiClient.selectHeaderContentType(contentTypes);
         headerParams.put("Content-Type", contentType);
 
-        if (progressListener != null) {
-            apiClient
-                    .getHttpClient()
-                    .networkInterceptors()
-                    .add(
-                            new okhttp3.Interceptor() {
-                                @Override
-                                public okhttp3.Response intercept(okhttp3.Interceptor.Chain chain)
-                                        throws IOException {
-                                    okhttp3.Response originalResponse =
-                                            chain.proceed(chain.request());
-                                    return originalResponse
-                                            .newBuilder()
-                                            .body(
-                                                    new ProgressResponseBody(
-                                                            originalResponse.body(),
-                                                            progressListener))
-                                            .build();
-                                }
-                            });
+        okhttp3.Call call =
+                apiClient.buildCall(
+                        path,
+                        "GET",
+                        queryParams,
+                        collectionQueryParams,
+                        postBody,
+                        headerParams,
+                        formParams,
+                        progressRequestListener);
+        if (progressListener == null) {
+            return call;
         }
 
-        return apiClient.buildCall(
-                path,
-                "GET",
-                queryParams,
-                collectionQueryParams,
-                postBody,
-                headerParams,
-                formParams,
-                progressRequestListener);
+        // OkHttpClient.networkInterceptors() is immutable, so report download progress
+        // through a per-call copy of the client that shares its connection pool.
+        okhttp3.OkHttpClient progressClient =
+                apiClient
+                        .getHttpClient()
+                        .newBuilder()
+                        .addNetworkInterceptor(
+                                new okhttp3.Interceptor() {
+                                    @Override
+                                    public okhttp3.Response intercept(
+                                            okhttp3.Interceptor.Chain chain) throws IOException {
+                                        okhttp3.Response originalResponse =
+                                                chain.proceed(chain.request());
+                                        return originalResponse
+                                                .newBuilder()
+                                                .body(
+                                                        new ProgressResponseBody(
+                                                                originalResponse.body(),
+                                                                progressListener))
+                                                .build();
+                                    }
+                                })
+                        .build();
+        return progressClient.newCall(call.request());
     }
 
     private okhttp3.Call generateValidateBeforeCall(
@@ -451,37 +458,44 @@ public class GenerateApi {
         final String contentType = apiClient.selectHeaderContentType(contentTypes);
         headerParams.put("Content-Type", contentType);
 
-        if (progressListener != null) {
-            apiClient
-                    .getHttpClient()
-                    .networkInterceptors()
-                    .add(
-                            new okhttp3.Interceptor() {
-                                @Override
-                                public okhttp3.Response intercept(okhttp3.Interceptor.Chain chain)
-                                        throws IOException {
-                                    okhttp3.Response originalResponse =
-                                            chain.proceed(chain.request());
-                                    return originalResponse
-                                            .newBuilder()
-                                            .body(
-                                                    new ProgressResponseBody(
-                                                            originalResponse.body(),
-                                                            progressListener))
-                                            .build();
-                                }
-                            });
+        okhttp3.Call call =
+                apiClient.buildCall(
+                        path,
+                        "POST",
+                        queryParams,
+                        collectionQueryParams,
+                        postBody,
+                        headerParams,
+                        formParams,
+                        progressRequestListener);
+        if (progressListener == null) {
+            return call;
         }
 
-        return apiClient.buildCall(
-                path,
-                "POST",
-                queryParams,
-                collectionQueryParams,
-                postBody,
-                headerParams,
-                formParams,
-                progressRequestListener);
+        // OkHttpClient.networkInterceptors() is immutable, so report download progress
+        // through a per-call copy of the client that shares its connection pool.
+        okhttp3.OkHttpClient progressClient =
+                apiClient
+                        .getHttpClient()
+                        .newBuilder()
+                        .addNetworkInterceptor(
+                                new okhttp3.Interceptor() {
+                                    @Override
+                                    public okhttp3.Response intercept(
+                                            okhttp3.Interceptor.Chain chain) throws IOException {
+                                        okhttp3.Response originalResponse =
+                                                chain.proceed(chain.request());
+                                        return originalResponse
+                                                .newBuilder()
+                                                .body(
+                                                        new ProgressResponseBody(
+                                                                originalResponse.body(),
+                                                                progressListener))
+                                                .build();
+                                    }
+                                })
+                        .build();
+        return progressClient.newCall(call.request());
     }
 
     private okhttp3.Call generateBatchValidateBeforeCall(
@@ -615,37 +629,44 @@ public class GenerateApi {
         final String contentType = apiClient.selectHeaderContentType(contentTypes);
         headerParams.put("Content-Type", contentType);
 
-        if (progressListener != null) {
-            apiClient
-                    .getHttpClient()
-                    .networkInterceptors()
-                    .add(
-                            new okhttp3.Interceptor() {
-                                @Override
-                                public okhttp3.Response intercept(okhttp3.Interceptor.Chain chain)
-                                        throws IOException {
-                                    okhttp3.Response originalResponse =
-                                            chain.proceed(chain.request());
-                                    return originalResponse
-                                            .newBuilder()
-                                            .body(
-                                                    new ProgressResponseBody(
-                                                            originalResponse.body(),
-                                                            progressListener))
-                                            .build();
-                                }
-                            });
+        okhttp3.Call call =
+                apiClient.buildCall(
+                        path,
+                        "POST",
+                        queryParams,
+                        collectionQueryParams,
+                        postBody,
+                        headerParams,
+                        formParams,
+                        progressRequestListener);
+        if (progressListener == null) {
+            return call;
         }
 
-        return apiClient.buildCall(
-                path,
-                "POST",
-                queryParams,
-                collectionQueryParams,
-                postBody,
-                headerParams,
-                formParams,
-                progressRequestListener);
+        // OkHttpClient.networkInterceptors() is immutable, so report download progress
+        // through a per-call copy of the client that shares its connection pool.
+        okhttp3.OkHttpClient progressClient =
+                apiClient
+                        .getHttpClient()
+                        .newBuilder()
+                        .addNetworkInterceptor(
+                                new okhttp3.Interceptor() {
+                                    @Override
+                                    public okhttp3.Response intercept(
+                                            okhttp3.Interceptor.Chain chain) throws IOException {
+                                        okhttp3.Response originalResponse =
+                                                chain.proceed(chain.request());
+                                        return originalResponse
+                                                .newBuilder()
+                                                .body(
+                                                        new ProgressResponseBody(
+                                                                originalResponse.body(),
+                                                                progressListener))
+                                                .build();
+                                    }
+                                })
+                        .build();
+        return progressClient.newCall(call.request());
     }
 
     private okhttp3.Call generateBodyValidateBeforeCall(
@@ -921,37 +942,44 @@ public class GenerateApi {
         final String contentType = apiClient.selectHeaderContentType(contentTypes);
         headerParams.put("Content-Type", contentType);
 
-        if (progressListener != null) {
-            apiClient
-                    .getHttpClient()
-                    .networkInterceptors()
-                    .add(
-                            new okhttp3.Interceptor() {
-                                @Override
-                                public okhttp3.Response intercept(okhttp3.Interceptor.Chain chain)
-                                        throws IOException {
-                                    okhttp3.Response originalResponse =
-                                            chain.proceed(chain.request());
-                                    return originalResponse
-                                            .newBuilder()
-                                            .body(
-                                                    new ProgressResponseBody(
-                                                            originalResponse.body(),
-                                                            progressListener))
-                                            .build();
-                                }
-                            });
+        okhttp3.Call call =
+                apiClient.buildCall(
+                        path,
+                        "POST",
+                        queryParams,
+                        collectionQueryParams,
+                        postBody,
+                        headerParams,
+                        formParams,
+                        progressRequestListener);
+        if (progressListener == null) {
+            return call;
         }
 
-        return apiClient.buildCall(
-                path,
-                "POST",
-                queryParams,
-                collectionQueryParams,
-                postBody,
-                headerParams,
-                formParams,
-                progressRequestListener);
+        // OkHttpClient.networkInterceptors() is immutable, so report download progress
+        // through a per-call copy of the client that shares its connection pool.
+        okhttp3.OkHttpClient progressClient =
+                apiClient
+                        .getHttpClient()
+                        .newBuilder()
+                        .addNetworkInterceptor(
+                                new okhttp3.Interceptor() {
+                                    @Override
+                                    public okhttp3.Response intercept(
+                                            okhttp3.Interceptor.Chain chain) throws IOException {
+                                        okhttp3.Response originalResponse =
+                                                chain.proceed(chain.request());
+                                        return originalResponse
+                                                .newBuilder()
+                                                .body(
+                                                        new ProgressResponseBody(
+                                                                originalResponse.body(),
+                                                                progressListener))
+                                                .build();
+                                    }
+                                })
+                        .build();
+        return progressClient.newCall(call.request());
     }
 
     private okhttp3.Call generateMultipartValidateBeforeCall(
