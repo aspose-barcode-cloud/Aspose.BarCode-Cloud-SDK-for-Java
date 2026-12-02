@@ -2,7 +2,6 @@ package com.aspose.barcode.cloud.api;
 
 import static org.junit.Assert.*;
 
-import com.aspose.barcode.cloud.ApiCallback;
 import com.aspose.barcode.cloud.ApiClient;
 import com.aspose.barcode.cloud.ApiException;
 import com.aspose.barcode.cloud.model.BarcodeResponseList;
@@ -18,8 +17,8 @@ import org.junit.Test;
 
 import java.io.File;
 import java.net.URI;
-import java.util.List;
-import java.util.Map;
+import java.nio.file.Files;
+import java.util.Collections;
 
 public class ScanApiUnitTest {
 
@@ -159,25 +158,6 @@ public class ScanApiUnitTest {
 
     // --- Public method coverage ---
 
-    private static final ApiCallback<BarcodeResponseList> NO_OP_CALLBACK =
-            new ApiCallback<BarcodeResponseList>() {
-                @Override
-                public void onFailure(
-                        ApiException e, int statusCode, Map<String, List<String>> headers) {}
-
-                @Override
-                public void onSuccess(
-                        BarcodeResponseList result,
-                        int statusCode,
-                        Map<String, List<String>> headers) {}
-
-                @Override
-                public void onUploadProgress(long bytesWritten, long contentLength, boolean done) {}
-
-                @Override
-                public void onDownloadProgress(long bytesRead, long contentLength, boolean done) {}
-            };
-
     @Test(expected = ApiException.class)
     public void testScan_CallsExecute() throws Exception {
         api.scan(new ScanRequestWrapper(new URI("https://example.com/img.png")));
@@ -188,10 +168,17 @@ public class ScanApiUnitTest {
         api.scanWithHttpInfo(new ScanRequestWrapper(new URI("https://example.com/img.png")));
     }
 
-    @Test(expected = UnsupportedOperationException.class)
-    public void testScanAsync_CallsEnqueue() throws Exception {
-        api.scanAsync(
-                new ScanRequestWrapper(new URI("https://example.com/img.png")), NO_OP_CALLBACK);
+    @Test
+    public void testScanAsync_ReportsDownloadProgressAndSuccess() throws Exception {
+        try (LocalHttpServer server = LocalHttpServer.barcodeList()) {
+            RecordingCallback<BarcodeResponseList> callback = new RecordingCallback<>();
+            new ScanApi(new LocalApiClient(server.baseUrl()))
+                    .scanAsync(
+                            new ScanRequestWrapper(new URI("https://example.com/img.png")),
+                            callback);
+            assertBarcodeList(callback);
+            assertEquals(Collections.singletonList("/v4.0/barcode/scan"), server.requestPaths());
+        }
     }
 
     @Test(expected = ApiException.class)
@@ -204,10 +191,18 @@ public class ScanApiUnitTest {
         api.scanBase64WithHttpInfo(new ScanBase64RequestWrapper(new ScanBase64Request("dGVzdA==")));
     }
 
-    @Test(expected = UnsupportedOperationException.class)
-    public void testScanBase64Async_CallsEnqueue() throws ApiException {
-        api.scanBase64Async(
-                new ScanBase64RequestWrapper(new ScanBase64Request("dGVzdA==")), NO_OP_CALLBACK);
+    @Test
+    public void testScanBase64Async_ReportsDownloadProgressAndSuccess() throws Exception {
+        try (LocalHttpServer server = LocalHttpServer.barcodeList()) {
+            RecordingCallback<BarcodeResponseList> callback = new RecordingCallback<>();
+            new ScanApi(new LocalApiClient(server.baseUrl()))
+                    .scanBase64Async(
+                            new ScanBase64RequestWrapper(new ScanBase64Request("dGVzdA==")),
+                            callback);
+            assertBarcodeList(callback);
+            assertEquals(
+                    Collections.singletonList("/v4.0/barcode/scan-body"), server.requestPaths());
+        }
     }
 
     @Test(expected = ApiException.class)
@@ -220,9 +215,26 @@ public class ScanApiUnitTest {
         api.scanMultipartWithHttpInfo(new ScanMultipartRequestWrapper(new File("dummy.png")));
     }
 
-    @Test(expected = UnsupportedOperationException.class)
-    public void testScanMultipartAsync_CallsEnqueue() throws ApiException {
-        api.scanMultipartAsync(
-                new ScanMultipartRequestWrapper(new File("dummy.png")), NO_OP_CALLBACK);
+    @Test
+    public void testScanMultipartAsync_ReportsDownloadProgressAndSuccess() throws Exception {
+        File image = File.createTempFile("barcode", ".png");
+        image.deleteOnExit();
+        Files.write(image.toPath(), new byte[] {1, 2, 3});
+        try (LocalHttpServer server = LocalHttpServer.barcodeList()) {
+            RecordingCallback<BarcodeResponseList> callback = new RecordingCallback<>();
+            new ScanApi(new LocalApiClient(server.baseUrl()))
+                    .scanMultipartAsync(new ScanMultipartRequestWrapper(image), callback);
+            assertBarcodeList(callback);
+            assertEquals(
+                    Collections.singletonList("/v4.0/barcode/scan-multipart"),
+                    server.requestPaths());
+        }
+    }
+
+    private static void assertBarcodeList(RecordingCallback<BarcodeResponseList> callback)
+            throws ApiException, InterruptedException {
+        BarcodeResponseList response = callback.awaitResult();
+        assertEquals("local-value", response.getBarcodes().get(0).getBarcodeValue());
+        assertTrue("download progress was not reported", callback.isDownloadDone());
     }
 }

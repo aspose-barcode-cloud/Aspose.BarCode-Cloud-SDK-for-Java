@@ -2,7 +2,6 @@ package com.aspose.barcode.cloud.api;
 
 import static org.junit.Assert.*;
 
-import com.aspose.barcode.cloud.ApiCallback;
 import com.aspose.barcode.cloud.ApiClient;
 import com.aspose.barcode.cloud.ApiException;
 import com.aspose.barcode.cloud.model.BarcodeResponseList;
@@ -21,9 +20,9 @@ import org.junit.Test;
 
 import java.io.File;
 import java.net.URI;
+import java.nio.file.Files;
 import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
+import java.util.Collections;
 
 public class RecognizeApiUnitTest {
 
@@ -238,25 +237,6 @@ public class RecognizeApiUnitTest {
 
     // --- Public method coverage ---
 
-    private static final ApiCallback<BarcodeResponseList> NO_OP_CALLBACK =
-            new ApiCallback<BarcodeResponseList>() {
-                @Override
-                public void onFailure(
-                        ApiException e, int statusCode, Map<String, List<String>> headers) {}
-
-                @Override
-                public void onSuccess(
-                        BarcodeResponseList result,
-                        int statusCode,
-                        Map<String, List<String>> headers) {}
-
-                @Override
-                public void onUploadProgress(long bytesWritten, long contentLength, boolean done) {}
-
-                @Override
-                public void onDownloadProgress(long bytesRead, long contentLength, boolean done) {}
-            };
-
     @Test(expected = ApiException.class)
     public void testRecognize_CallsExecute() throws Exception {
         api.recognize(
@@ -271,12 +251,19 @@ public class RecognizeApiUnitTest {
                         DecodeBarcodeType.QR, new URI("https://example.com/img.png")));
     }
 
-    @Test(expected = UnsupportedOperationException.class)
-    public void testRecognizeAsync_CallsEnqueue() throws Exception {
-        api.recognizeAsync(
-                new RecognizeRequestWrapper(
-                        DecodeBarcodeType.QR, new URI("https://example.com/img.png")),
-                NO_OP_CALLBACK);
+    @Test
+    public void testRecognizeAsync_ReportsDownloadProgressAndSuccess() throws Exception {
+        try (LocalHttpServer server = LocalHttpServer.barcodeList()) {
+            RecordingCallback<BarcodeResponseList> callback = new RecordingCallback<>();
+            new RecognizeApi(new LocalApiClient(server.baseUrl()))
+                    .recognizeAsync(
+                            new RecognizeRequestWrapper(
+                                    DecodeBarcodeType.QR, new URI("https://example.com/img.png")),
+                            callback);
+            assertBarcodeList(callback);
+            assertEquals(
+                    Collections.singletonList("/v4.0/barcode/recognize"), server.requestPaths());
+        }
     }
 
     @Test(expected = ApiException.class)
@@ -293,11 +280,19 @@ public class RecognizeApiUnitTest {
         api.recognizeBase64WithHttpInfo(new RecognizeBase64RequestWrapper(body));
     }
 
-    @Test(expected = UnsupportedOperationException.class)
-    public void testRecognizeBase64Async_CallsEnqueue() throws ApiException {
+    @Test
+    public void testRecognizeBase64Async_ReportsDownloadProgressAndSuccess() throws Exception {
         RecognizeBase64Request body =
                 new RecognizeBase64Request(Arrays.asList(DecodeBarcodeType.QR), "dGVzdA==");
-        api.recognizeBase64Async(new RecognizeBase64RequestWrapper(body), NO_OP_CALLBACK);
+        try (LocalHttpServer server = LocalHttpServer.barcodeList()) {
+            RecordingCallback<BarcodeResponseList> callback = new RecordingCallback<>();
+            new RecognizeApi(new LocalApiClient(server.baseUrl()))
+                    .recognizeBase64Async(new RecognizeBase64RequestWrapper(body), callback);
+            assertBarcodeList(callback);
+            assertEquals(
+                    Collections.singletonList("/v4.0/barcode/recognize-body"),
+                    server.requestPaths());
+        }
     }
 
     @Test(expected = ApiException.class)
@@ -312,10 +307,28 @@ public class RecognizeApiUnitTest {
                 new RecognizeMultipartRequestWrapper(DecodeBarcodeType.QR, new File("dummy.png")));
     }
 
-    @Test(expected = UnsupportedOperationException.class)
-    public void testRecognizeMultipartAsync_CallsEnqueue() throws ApiException {
-        api.recognizeMultipartAsync(
-                new RecognizeMultipartRequestWrapper(DecodeBarcodeType.QR, new File("dummy.png")),
-                NO_OP_CALLBACK);
+    @Test
+    public void testRecognizeMultipartAsync_ReportsDownloadProgressAndSuccess() throws Exception {
+        File image = File.createTempFile("barcode", ".png");
+        image.deleteOnExit();
+        Files.write(image.toPath(), new byte[] {1, 2, 3});
+        try (LocalHttpServer server = LocalHttpServer.barcodeList()) {
+            RecordingCallback<BarcodeResponseList> callback = new RecordingCallback<>();
+            new RecognizeApi(new LocalApiClient(server.baseUrl()))
+                    .recognizeMultipartAsync(
+                            new RecognizeMultipartRequestWrapper(DecodeBarcodeType.QR, image),
+                            callback);
+            assertBarcodeList(callback);
+            assertEquals(
+                    Collections.singletonList("/v4.0/barcode/recognize-multipart"),
+                    server.requestPaths());
+        }
+    }
+
+    private static void assertBarcodeList(RecordingCallback<BarcodeResponseList> callback)
+            throws ApiException, InterruptedException {
+        BarcodeResponseList response = callback.awaitResult();
+        assertEquals("local-value", response.getBarcodes().get(0).getBarcodeValue());
+        assertTrue("download progress was not reported", callback.isDownloadDone());
     }
 }

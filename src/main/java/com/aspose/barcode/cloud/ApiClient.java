@@ -92,7 +92,6 @@ public class ApiClient {
 
         addDefaultHeader("x-aspose-client", "java sdk");
         addDefaultHeader("x-aspose-client-version", clientVersion);
-        setReadTimeout(60_000);
     }
 
     protected ApiClient() {
@@ -164,14 +163,18 @@ public class ApiClient {
      */
     public void setDebugging(boolean debugging) {
         if (debugging != this.debugging) {
+            // OkHttpClient.interceptors() is immutable, so rebuild the client with or
+            // without the logging interceptor; the copy shares the connection pool.
+            OkHttpClient.Builder builder = httpClient.newBuilder();
             if (debugging) {
                 loggingInterceptor = new HttpLoggingInterceptor();
                 loggingInterceptor.setLevel(Level.BODY);
-                httpClient.interceptors().add(loggingInterceptor);
+                builder.addInterceptor(loggingInterceptor);
             } else {
-                httpClient.interceptors().remove(loggingInterceptor);
+                builder.interceptors().remove(loggingInterceptor);
                 loggingInterceptor = null;
             }
+            httpClient = builder.build();
         }
         this.debugging = debugging;
     }
@@ -224,7 +227,7 @@ public class ApiClient {
      */
     public void setReadTimeout(int readTimeout) {
         httpClient =
-                new OkHttpClient.Builder().readTimeout(readTimeout, TimeUnit.MILLISECONDS).build();
+                httpClient.newBuilder().readTimeout(readTimeout, TimeUnit.MILLISECONDS).build();
     }
 
     /**
